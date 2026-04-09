@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đấu Trường Tốc Độ - Pro Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Barlow+Condensed:ital,wght@0,700;1,900&display=swap');
+
+        :root {
+            --primary: #3b82f6;
+            --accent: #f59e0b;
+            --bg-dark: #0f172a;
+        }
+
+        body {
+            font-family: 'Barlow Condensed', sans-serif;
+            background: var(--bg-dark);
+            color: #f8fafc;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .cyber-font { font-family: 'Orbitron', sans-serif; }
+
+        .track-container {
+            background: #1e293b;
+            background-image: 
+                linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px),
+                linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            position: relative;
+            padding: 10px 0;
+            border-bottom: 4px solid var(--primary);
+            height: 55vh; 
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) transparent;
+        }
+
+        .lane {
+            height: 80px; 
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .finish-line {
+            position: absolute;
+            right: 80px;
+            top: 0;
+            bottom: 0;
+            width: 40px;
+            background: repeating-conic-gradient(#000 0% 25%, #fff 0% 50%) 50% / 20px 20px;
+            z-index: 5;
+            opacity: 0.2;
+        }
+
+        .car-container {
+            position: absolute;
+            transition: left 1.2s cubic-bezier(0.23, 1, 0.32, 1);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .car-emoji {
+            font-size: 45px; 
+            filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.5));
+            animation: vibrate 0.2s infinite ease-in-out;
+        }
+
+        @keyframes vibrate {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-1px); }
+            100% { transform: translateY(0); }
+        }
+
+        .car-label {
+            background: var(--primary);
+            color: white;
+            padding: 1px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            margin-bottom: 2px;
+            white-space: nowrap;
+        }
+
+        .rank-badge {
+            position: absolute;
+            left: 15px;
+            font-family: 'Orbitron';
+            font-size: 24px;
+            color: rgba(255,255,255,0.05);
+            font-weight: 900;
+        }
+
+        .leaderboard-footer {
+            height: 45vh;
+            background: #020617;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .btn-cyber {
+            background: var(--primary);
+            color: white;
+            font-weight: 900;
+            padding: 12px 24px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            clip-path: polygon(10% 0, 100% 0, 90% 100%, 0% 100%);
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-cyber:hover {
+            background: #2563eb;
+            transform: scale(1.05);
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        .option-btn {
+            background: #1e293b;
+            border: 1px solid #334155;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: left;
+            font-weight: 700;
+            font-size: 1rem;
+            color: #cbd5e1;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: #334155;
+            color: white;
+        }
+
+        .car-option {
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 12px;
+            background: #1e293b;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            font-size: 32px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .car-option.selected {
+            border-color: var(--primary);
+            background: #334155;
+        }
+
+        #audio-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app" class="h-screen flex flex-col">
+    <!-- Âm thanh -->
+    <audio id="bg-music" loop preload="auto">
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="sfx-join" preload="auto"><source src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3" type="audio/mpeg"></audio>
+    <audio id="sfx-correct" preload="auto"><source src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3" type="audio/mpeg"></audio>
+    <audio id="sfx-wrong" preload="auto"><source src="https://assets.mixkit.co/active_storage/sfx/951/951-preview.mp3" type="audio/mpeg"></audio>
+
+    <!-- Màn hình chọn vai trò -->
+    <div id="mode-selection" class="fixed inset-0 bg-[#020617] flex items-center justify-center z-[200]">
+        <div class="text-center w-full max-w-lg p-10 bg-[#0f172a] rounded-2xl border border-slate-800 shadow-2xl mx-4">
+            <h1 class="cyber-font text-4xl text-blue-500 mb-2 italic">RACING PRO</h1>
+            <p class="text-slate-500 font-bold uppercase tracking-[0.2em] mb-12">Chế độ đường đua</p>
+            
+            <div class="grid grid-cols-1 gap-6">
+                <button onclick="selectUserRole('student')" class="btn-cyber py-8 text-2xl flex flex-col items-center gap-3">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>TAY ĐUA</span>
+                </button>
+                <button onclick="selectUserRole('teacher')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-4 rounded-lg transition flex items-center justify-center gap-3">
+                    <i class="fas fa-gavel"></i>
+                    <span>TRỌNG TÀI</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-[#0f172a] border-b border-slate-800 p-4 flex justify-between items-center shadow-lg z-50">
+        <div class="flex items-center gap-4">
+            <div class="cyber-font text-xl md:text-2xl text-blue-500 italic flex items-center gap-2">
+                <i class="fas fa-bolt"></i> RACING
+            </div>
+            <div id="status-tag" class="bg-slate-800 px-3 py-1 rounded text-[9px] font-black tracking-widest uppercase text-slate-400 border border-slate-700">Ready</div>
+        </div>
+
+        <div id="admin-tools" class="hidden flex gap-2">
+            <button onclick="controlGame('start')" class="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded font-black text-[10px] uppercase transition">BẮT ĐẦU</button>
+            <button onclick="controlGame('reset')" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded font-black text-[10px] uppercase transition">LÀM MỚI</button>
+        </div>
+    </header>
+
+    <!-- Join Screen -->
+    <div id="join-screen" class="hidden fixed inset-0 z-[100] bg-[#020617] flex items-center justify-center p-6">
+        <div class="bg-[#0f172a] p-8 rounded-2xl border border-slate-800 w-full max-w-md shadow-2xl">
+            <h2 class="cyber-font text-xl text-center text-blue-400 mb-8 tracking-widest">ĐĂNG KÝ THI ĐẤU</h2>
+            
+            <div class="mb-6">
+                <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-2">Tên của bạn</label>
+                <input type="text" id="input-name" maxlength="12" class="w-full p-4 bg-slate-900 border border-slate-700 rounded text-xl font-bold text-blue-400 focus:border-blue-500 outline-none uppercase" placeholder="NHẬP TÊN...">
+            </div>
+            
+            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-2">Chọn phương tiện</label>
+            <div id="car-selection" class="grid grid-cols-4 gap-3 mb-8">
+                <div class="car-option selected" onclick="selectCar('🏎️', this)">🏎️</div>
+                <div class="car-option" onclick="selectCar('🏍️', this)">🏍️</div>
+                <div class="car-option" onclick="selectCar('🚀', this)">🚀</div>
+                <div class="car-option" onclick="selectCar('🛸', this)">🛸</div>
+            </div>
+
+            <button onclick="joinRace()" class="w-full btn-cyber py-5 text-xl tracking-widest">THAM GIA</button>
+        </div>
+    </div>
+
+    <!-- Race UI -->
+    <main id="main-race" class="hidden flex flex-col flex-grow">
+        <div class="track-container">
+            <div class="finish-line"></div>
+            <div id="lanes-render"></div>
+        </div>
+
+        <div class="leaderboard-footer">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="cyber-font text-blue-500 text-xs tracking-[0.3em]">BẢNG XẾP HẠNG</h3>
+                <div id="my-rank" class="bg-blue-900/50 text-blue-400 border border-blue-500/30 px-3 py-1 rounded italic font-black text-xs">--</div>
+            </div>
+            <div id="leaderboard-grid"></div>
+        </div>
+    </main>
+
+    <!-- Quiz Panel -->
+    <div id="quiz-panel" class="hidden fixed bottom-0 left-0 right-0 bg-[#0f172a] p-6 z-[60] shadow-[0_-10px_40px_rgba(0,0,0,0.5)] border-t-2 border-blue-600">
+        <div class="max-w-3xl mx-auto">
+            <div class="flex justify-between items-end mb-4">
+                <div>
+                    <span id="quiz-step" class="cyber-font text-blue-500 text-[10px] block mb-1">CHẶNG 1</span>
+                    <h3 id="quiz-q" class="text-xl font-black text-white italic">Đang tải...</h3>
+                </div>
+            </div>
+            <div id="quiz-ans" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            <div id="quiz-msg" class="mt-4 text-center font-bold text-xs hidden py-2 rounded uppercase tracking-widest"></div>
+        </div>
+    </div>
+
+    <div id="audio-controls">
+        <button onclick="toggleMusic()" class="w-10 h-10 bg-slate-800 rounded-full flex items-center justify-center border border-slate-700">
+            <i id="music-icon" class="fas fa-volume-mute text-slate-500"></i>
+        </button>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, updateDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // LƯU Ý: Để link hoạt động thật sự, bạn cần thay thế config bên dưới bằng config từ console.firebase.google.com
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { 
+         apiKey: "AIzaSyCQhX-mB9HtNsJ_bbPJjB8Bmrw-RNrWDcI",
+  authDomain: "planning-with-ai-eef76.firebaseapp.com",
+  projectId: "planning-with-ai-eef76"
+    };
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'racing-pro-v3';
+    
+    let db, auth;
+    try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+    } catch(e) {
+        console.error("Firebase Init Error:", e);
+    }
+
+    const questions = [
+        { q: "Vật chất di truyền ở cấp độ phân tử là?", a: ["Protein", "Lipid", "ADN", "Cacbohidrat"], c: 2 },
+        { q: "Cơ thể 2n = 24, số NST trong giao tử là?", a: ["12", "24", "48", "36"], c: 0 },
+        { q: "Quá trình nguyên phân xảy ra ở loại tế bào nào?", a: ["Tế bào sinh dưỡng", "Giao tử", "Tế bào trứng", "Tinh trùng"], c: 0 },
+        { q: "Hiện tượng hoán vị gen xảy ra ở kỳ nào?", a: ["Kỳ đầu I", "Kỳ sau I", "Kỳ đầu II", "Kỳ cuối II"], c: 0 },
+        { q: "Đơn vị cơ bản cấu tạo nên NST là?", a: ["Nuclêôxôm", "Sợi cơ bản", "Sợi nhiễm sắc", "Crômatit"], c: 0 }
+    ];
+
+    let currentUser = null;
+    let myProgress = 0;
+    let selectedEmoji = '🏎️';
+    let isLocked = false;
+    let role = null;
+    let isMusicPlaying = false;
+
+    const bgMusic = document.getElementById('bg-music');
+    const sfxJoin = document.getElementById('sfx-join');
+    const sfxCorrect = document.getElementById('sfx-correct');
+    const sfxWrong = document.getElementById('sfx-wrong');
+
+    const playSFX = (audioElement) => {
+        if (!audioElement) return;
+        audioElement.currentTime = 0;
+        audioElement.play().catch(() => {});
+    };
+
+    window.toggleMusic = () => {
+        if (isMusicPlaying) {
+            bgMusic.pause();
+            document.getElementById('music-icon').className = 'fas fa-volume-mute text-slate-500';
+        } else {
+            bgMusic.play().catch(() => { isMusicPlaying = true; });
+            document.getElementById('music-icon').className = 'fas fa-volume-up text-blue-500';
+        }
+        isMusicPlaying = !isMusicPlaying;
+    };
+
+    const initAuth = async () => {
+        if (!auth) return;
+        try {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        } catch (e) {}
+    };
+
+    if (auth) {
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) startListeners();
+        });
+        initAuth();
+    }
+
+    function startListeners() {
+        if (!db) return;
+        onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'state', 'global'), (d) => {
+            if (d.exists()) handleGlobalState(d.data());
+        }, (err) => {});
+
+        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'players'), (snap) => {
+            const players = [];
+            snap.forEach(d => players.push(d.data()));
+            updateUI(players);
+        }, (err) => {});
+    }
+
+    window.selectUserRole = (r) => {
+        if (r === 'teacher') {
+            const pin = prompt("MÃ TRỌNG TÀI (Mặc định: 0910):");
+            if (pin === "0910") {
+                role = 'teacher';
+                document.getElementById('mode-selection').classList.add('hidden');
+                document.getElementById('admin-tools').classList.remove('hidden');
+                document.getElementById('main-race').classList.remove('hidden');
+                if(!isMusicPlaying) window.toggleMusic();
+            } else {
+                alert("SAI MÃ!");
+            }
+        } else {
+            role = 'student';
+            document.getElementById('mode-selection').classList.add('hidden');
+            document.getElementById('join-screen').classList.remove('hidden');
+        }
+    };
+
+    function handleGlobalState(state) {
+        const tag = document.getElementById('status-tag');
+        const isRacing = state.status === 'racing';
+        
+        if (isRacing) {
+            tag.innerText = "LIVE RACE";
+            tag.className = "bg-blue-500/20 text-blue-400 px-3 py-1 rounded text-[9px] font-black uppercase border border-blue-500/50";
+            if (role === 'student' && !document.getElementById('main-race').classList.contains('hidden')) {
+                document.getElementById('quiz-panel').classList.remove('hidden');
+                renderQuestion();
+            }
+        } else {
+            tag.innerText = "PIT STOP";
+            tag.className = "bg-slate-800 text-slate-500 px-3 py-1 rounded text-[9px] font-black uppercase border border-slate-700";
+            document.getElementById('quiz-panel').classList.add('hidden');
+        }
+    }
+
+    function updateUI(players) {
+        const sorted = [...players].sort((a, b) => b.progress - a.progress || a.ts - b.ts);
+        const lanes = document.getElementById('lanes-render');
+        lanes.innerHTML = '';
+        
+        sorted.slice(0, 10).forEach((p, i) => {
+            const pos = Math.min(p.progress * (100 / questions.length) * 0.85, 85);
+            lanes.innerHTML += `
+                <div class="lane">
+                    <div class="rank-badge">0${i+1}</div>
+                    <div class="car-container" style="left: ${pos}%">
+                        <div class="car-label">${p.name}</div>
+                        <div class="car-emoji">${p.car}</div>
+                    </div>
+                </div>
+            `;
+        });
+
+        const grid = document.getElementById('leaderboard-grid');
+        grid.innerHTML = sorted.map((p, i) => `
+            <div class="flex items-center justify-between p-3 mb-2 bg-[#0f172a] border border-slate-800 rounded">
+                <div class="flex items-center gap-3">
+                    <span class="cyber-font text-[10px] ${i < 3 ? 'text-yellow-500' : 'text-slate-600'}">#${i+1}</span>
+                    <span class="font-black text-slate-300 uppercase text-xs">${p.name}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="h-1 w-16 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-blue-500" style="width: ${(p.progress/questions.length)*100}%"></div>
+                    </div>
+                    <span class="cyber-font text-[9px] text-blue-400">${Math.round((p.progress/questions.length)*100)}%</span>
+                </div>
+            </div>
+        `).join('');
+
+        if (currentUser && role === 'student') {
+            const me = players.find(p => p.id === currentUser.uid);
+            if (me) {
+                const rank = sorted.findIndex(p => p.id === currentUser.uid) + 1;
+                document.getElementById('my-rank').innerText = `HẠNG CỦA BẠN: #${rank}`;
+                myProgress = me.progress;
+            }
+        }
+    }
+
+    window.selectCar = (emoji, el) => {
+        selectedEmoji = emoji;
+        document.querySelectorAll('.car-option').forEach(o => o.classList.remove('selected'));
+        el.classList.add('selected');
+    };
+
+    window.joinRace = async () => {
+        const name = document.getElementById('input-name').value.trim();
+        if (!name || !currentUser || !db) return;
+        
+        playSFX(sfxJoin);
+        if(!isMusicPlaying) window.toggleMusic();
+
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', currentUser.uid), {
+            id: currentUser.uid,
+            name: name,
+            car: selectedEmoji,
+            progress: 0,
+            ts: Date.now()
+        });
+        
+        document.getElementById('join-screen').classList.add('hidden');
+        document.getElementById('main-race').classList.remove('hidden');
+    };
+
+    window.controlGame = async (act) => {
+        if (!db) return;
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'state', 'global');
+        if (act === 'start') {
+            await setDoc(ref, { status: 'racing' });
+        } else {
+            await setDoc(ref, { status: 'waiting' });
+            const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'players'));
+            for (const d of snap.docs) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', d.id), { progress: 0 });
+            }
+            myProgress = 0;
+        }
+    };
+
+    function renderQuestion() {
+        if (myProgress >= questions.length) {
+            document.getElementById('quiz-panel').innerHTML = `<div class="text-center py-6"><h2 class="cyber-font text-xl text-yellow-500 animate-pulse">BẠN ĐÃ VỀ ĐÍCH! 🏆</h2></div>`;
+            return;
+        }
+        isLocked = false;
+        const q = questions[myProgress];
+        document.getElementById('quiz-step').innerText = `CHẶNG ${myProgress + 1} / ${questions.length}`;
+        document.getElementById('quiz-q').innerText = q.q;
+        const ansBox = document.getElementById('quiz-ans');
+        ansBox.innerHTML = '';
+        const msg = document.getElementById('quiz-msg');
+        msg.classList.add('hidden');
+
+        q.a.forEach((txt, i) => {
+            const btn = document.createElement('button');
+            btn.className = "option-btn";
+            btn.innerText = txt;
+            btn.onclick = () => handleAnswer(i, btn);
+            ansBox.appendChild(btn);
+        });
+    }
+
+    async function handleAnswer(idx, btn) {
+        if (isLocked || !db || !currentUser) return;
+        isLocked = true;
+        const q = questions[myProgress];
+        const msg = document.getElementById('quiz-msg');
+        msg.classList.remove('hidden');
+
+        if (idx === q.c) {
+            playSFX(sfxCorrect);
+            btn.classList.add('bg-green-900/40', 'border-green-500', 'text-green-400');
+            msg.innerText = "CHÍNH XÁC! TĂNG TỐC...";
+            msg.className = "mt-4 text-center font-bold text-[10px] bg-green-900/20 text-green-400 py-2 rounded uppercase tracking-widest border border-green-500/30";
+            
+            myProgress++;
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', currentUser.uid), {
+                progress: myProgress,
+                ts: Date.now()
+            });
+            setTimeout(renderQuestion, 1000);
+        } else {
+            playSFX(sfxWrong);
+            btn.classList.add('bg-red-900/40', 'border-red-500', 'text-red-400');
+            msg.innerText = "SAI RỒI! DỪNG XE 3 GIÂY...";
+            msg.className = "mt-4 text-center font-bold text-[10px] bg-red-900/20 text-red-400 py-2 rounded uppercase border border-red-200/30";
+            setTimeout(renderQuestion, 3000);
+        }
+    }
+</script>
+</body>
+</html>
